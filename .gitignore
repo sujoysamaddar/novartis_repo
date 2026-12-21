@@ -1,0 +1,14 @@
+# Competition data may not be redistributed (competition rules): never commit it.
+data/
+*.zip
+train/
+test/
+train.csv
+test.csv
+sample_submission.csv
+# patient-level derived tables and model outputs
+research/out/
+*.pkl
+submission*.csv
+__pycache__/
+.ipynb_checkpoints/
