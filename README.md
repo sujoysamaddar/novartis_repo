@@ -23,3 +23,6 @@ Day-99 landmark risk ranking for advanced breast cancer: rank patients by risk o
 Import the notebook, attach the competition data, turn Internet off, set `VARIANT`, Save & Run All. `RUN_RESEARCH` / `RUN_CRITICAL` switch off the extra analyses; the submission is written before they run.
 
 Notebook text and ideas adapted from public notebooks are credited in `docs/STUDY_PUBLIC_NOTEBOOKS.md`.
+
+## License
+Code and documents in this repository are released under the [Apache License 2.0](LICENSE). The competition data is not included and remains subject to the competition rules.
