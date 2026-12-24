@@ -50,3 +50,40 @@ def m_cat(Xa, ta, ea, Xb, seeds=(0,)):
         m = CatBoostRegressor(loss_function="Cox", iterations=360, depth=4, learning_rate=0.028, l2_leaf_reg=8, random_seed=s, thread_count=4, verbose=False, allow_writing_files=False)
         out.append(_rank(m.fit(Xa.values, y).predict(Xb.values)))
     return np.mean(out, 0)
+
+def _pct(X):
+    """Percentile ranks (0-1) of each column within the given batch; missing stays missing."""
+    return X.rank(pct=True)
+def m_lin_dq(Xa, ta, ea, Xb, l2=500.0, groups=None):
+    """Ridge Cox on within-batch percentile features: training percentiles within the training batch, prediction percentiles within each
+    group of Xb (e.g. each study type). Removes level differences between studies that the raw values would carry."""
+    from scipy.optimize import minimize
+    A = _pct(Xa)
+    if groups is None: B = _pct(Xb)
+    else:
+        B = Xb.copy().astype(float); g = np.asarray(groups)
+        for k in np.unique(g): B.loc[g == k] = _pct(Xb.loc[g == k]).values
+    mu, sd = A.mean(), A.std().replace(0, 1); z = lambda X: ((X - mu) / sd).fillna(0).clip(-5, 5).values
+    Za, Zb = z(A), z(B)
+    o = np.argsort(ta); X_, t, e = Za[o], np.asarray(ta)[o], np.asarray(ea)[o].astype(float)
+    last = np.searchsorted(t, t, side="right") - 1; first = np.searchsorted(t, t, side="left")
+    def f(b):
+        eta = X_ @ b; eta -= eta.max(); w = np.exp(eta); S = np.cumsum(w[::-1])[::-1][first]
+        g_ = -(X_.T @ e) + X_.T @ (w * np.cumsum(e / S)[last]) + l2 * b
+        return -(e * (eta - np.log(S))).sum() + 0.5 * l2 * b @ b, g_
+    b = minimize(f, np.zeros(Za.shape[1]), jac=True, method="L-BFGS-B", options={"maxiter": 300}).x
+    return _rank(Zb @ b)
+
+def m_knn(Xa, ta, ea, Xb, k=60):
+    """Nonparametric neighbour member: average Cox null-model martingale residual of the k nearest training patients (standardised features)."""
+    from sklearn.neighbors import NearestNeighbors
+    mu, sd = Xa.mean(), Xa.std().replace(0, 1); z = lambda X: ((X - mu) / sd).fillna(0).clip(-5, 5).values
+    o = np.argsort(ta); e = np.asarray(ea)[o].astype(float); H = np.cumsum(e / (len(e) - np.arange(len(e)))); mart = np.empty(len(e)); mart[o] = e - H
+    nn = NearestNeighbors(n_neighbors=k).fit(z(Xa)); idx = nn.kneighbors(z(Xb), return_distance=False); return _rank(mart[idx].mean(1))
+def m_aft_stump(Xa, ta, ea, Xb, dist="normal", seeds=(0,)):
+    import xgboost as xgb; out = []
+    for s in seeds:
+        d = xgb.DMatrix(Xa); d.set_float_info("label_lower_bound", ta.astype(float)); d.set_float_info("label_upper_bound", np.where(ea == 1, ta, np.inf).astype(float))
+        P = dict(objective="survival:aft", aft_loss_distribution=dist, aft_loss_distribution_scale=1.0, max_depth=1, eta=0.03, subsample=0.7, colsample_bytree=0.4, min_child_weight=10, reg_lambda=10, nthread=4, seed=s)
+        out.append(-_rank(xgb.train(P, d, 700).predict(xgb.DMatrix(Xb))))
+    return np.mean(out, 0)
