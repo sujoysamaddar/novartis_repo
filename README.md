@@ -7,6 +7,7 @@ Day-99 landmark risk ranking for advanced breast cancer: rank patients by risk o
 ## Contents
 | Path | What it is |
 |---|---|
+| `notebooks/novartis_FINAL.ipynb` | **Final notebook (v14), the one to run on Kaggle.** Same as v13 plus tuned hyper-parameters (`TUNED = True`; `False` restores the earlier settings), a gated trial-weighted training option (used only if it passes a cross-validated gain rule on the full test file), a quick-start box, and `MODE = "backup"` by default (about 6 minutes; `"full"` also runs the research sections). Registry cross-validation 0.6466 on the reporting seeds. |
 | `notebooks/novartis_v13.ipynb` | **Latest notebook (v13).** Rank ensemble of eight survival learners with a literature prior and study-specific blend weights, time-stratified cross-validation, and added audits (subgroups, prior, calibration, permutation test, leaderboard noise). One switch, `MODE` = `fast` / `backup` / `full`, controls the run (`fast` writes and checks `submission.csv` in a few minutes). Ends with a check that `/kaggle/working/submission.csv` exists and is valid. Optional pretrained members (SurvivalPFN, TabPFN) are used only if their files are attached and they pass a cross-validation gain rule. |
 | `notebooks/novartis_final.ipynb` | **Final solution (v3)** and research analysis. Four-model rank ensemble (ridge Cox, boosted Cox stumps, Extra-Trees on martingale residuals, AFT boosting). Switch `VARIANT` = `full` or `hedge`. Writes `submission.csv`. Needs pandas, numpy, scipy, scikit-learn, xgboost, matplotlib, statsmodels. |
 | `notebooks/novartis_complete_v2.ipynb`, `solution_v1.py` | Earlier versions, kept for comparison. |
@@ -16,7 +17,7 @@ Day-99 landmark risk ranking for advanced breast cancer: rank patients by risk o
 | `figures/` | Result figures (aggregates only). |
 
 ## Results (registry cross-validation; trial patients are not in the training data)
-- Latest (v13): registry C-index 0.644 (3 x 5-fold, time-stratified folds, seeds never used for a model choice). New features, stacking, extra model types, bagging, imputation and pseudo-value members were tested under a pre-set adoption rule and none was adopted.
+- Latest (v14, final): registry C-index 0.6466 with tuned hyper-parameters (+0.003 over v13's 0.6436; probably partly optimistic because the same patients were used for the search). v13: 0.644 (3 x 5-fold, time-stratified folds, seeds never used for a model choice). New features, stacking, extra model types, bagging, imputation and pseudo-value members were tested under a pre-set adoption rule and none was adopted.
 - Older results below were measured with earlier folds and are about 0.003 optimistic.
 - `full` variant: CV C-index about 0.647; `hedge` variant (no prior-therapy features) about 0.635; previous model 0.630.
 - Main improvements in v3: prior-therapy timing features (about +0.006), study-dependent count features removed (shift robustness), `THERAPY5` mapped to premenopausal.
